@@ -19,8 +19,13 @@ def carregar_produtos(nome_ficheiro):
             }
         }
     """
-    pass
-
+   dic = []
+   with open (nome_ficheiro, "r", encoding="utf-8") as file:
+   try:
+      for line in file:
+          partes = 
+       
+   except:
 
 def guardar_produtos(nome_ficheiro, produtos, cabecalho):
     """
