@@ -80,7 +80,89 @@ def consultar_carrinho(produtos, carrinho):
 
         total_a_pagar += total_liquido
 
-    print(f"\nTotal a pagar:{total_a_pagar: .2f}€")
+    print(f"\nTotal a pagar:{total_a_pagar:.2f}€")
+    
+
+def calcular_resumo_carrinho(produtos: dict, carrinho: dict) -> dict:
+    """
+    Calcula todas as linhas e totais do carrinho em tempo real para a UI.
+    (docstring original aqui)
+    """
+    itens = []
+    total_bruto = 0.0
+    total_descontos = 0.0
+    total_final = 0.0
+    total_unidades = 0
+
+    for codigo, quantidade in carrinho.items():
+        produto = produtos[codigo]
+        bruto, desconto, liquido = calcular_preco_item(produto["preco"], quantidade)
+
+        itens.append({
+            "codigo": codigo,
+            "nome": produto["nome"],
+            "categoria": produto["categoria"],
+            "preco_unitario": produto["preco"],
+            "quantidade": quantidade,
+            "desconto_pct": 10 if quantidade >= 5 else 0,
+            "valor_desconto": desconto,
+            "subtotal_final": liquido,
+        })
+
+        total_bruto += bruto
+        total_descontos += desconto
+        total_final += liquido
+        total_unidades += quantidade
+
+    return {
+        "itens": itens,
+        "total_bruto": total_bruto,
+        "total_descontos": total_descontos,
+        "total_final": total_final,
+        "total_unidades": total_unidades,
+    }
+
+
+def atualizar_quantidade_carrinho(
+    produtos: dict,
+    carrinho: dict,
+    codigo: str,
+    nova_quantidade: int,
+) -> tuple[bool, str]:
+    """
+    Altera a quantidade de um artigo no carrinho (se nova_quantidade == 0, remove).
+    Valida inteiro >= 0 e limite de stock.
+    """
+    if codigo not in produtos:
+        return False, "Esse código não existe."
+
+    if codigo not in carrinho:
+        return False, "Esse artigo não está no carrinho."
+
+    if not isinstance(nova_quantidade, int) or nova_quantidade < 0:
+        return False, "A quantidade tem de ser um inteiro >= 0."
+
+    if nova_quantidade == 0:
+        del carrinho[codigo]
+        return True, "Artigo removido do carrinho."
+
+    if nova_quantidade > produtos[codigo]["stock"]:
+        return False, f"Stock insuficiente. Máximo: {produtos[codigo]['stock']}."
+
+    carrinho[codigo] = nova_quantidade
+    return True, "Quantidade atualizada."
+
+
+
+def remover_do_carrinho(carrinho: dict, codigo: str) -> tuple[bool, str]:
+    """Remove o produto do carrinho se existir."""
+    if codigo not in carrinho:
+        return False, "Esse artigo não está no carrinho."
+
+    del carrinho[codigo]
+    return True, "Artigo removido do carrinho."
+
+
 
 def pagar_e_emitir_fatura(produtos, carrinho):
     """
@@ -136,4 +218,13 @@ def pagar_e_emitir_fatura(produtos, carrinho):
     #4. Esvaziar carrinho
     carrinho.clear()
     print("Compra concluída. OBRIGADO!")
+
+def exportar_fatura_txt(caminho: str, texto_fatura: str) -> tuple[bool, str]:
+    """(Extra) Exporta o texto da fatura para um ficheiro .txt em UTF-8."""
+    try:
+        with open(caminho, "w", encoding="utf-8") as f:
+            f.write(texto_fatura)
+        return True, f"Fatura exportada para '{caminho}'."
+    except OSError as e:
+        return False, f"Erro ao guardar o ficheiro: {e}"
     
