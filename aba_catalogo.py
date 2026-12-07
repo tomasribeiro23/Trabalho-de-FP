@@ -88,8 +88,65 @@ class AbaCatalogo(ttk.Frame):
         self.var_quantidade = tk.StringVar(value="1")
         self.var_estado = tk.StringVar()
 
+        self._configurar_estilo_e_cursor()
         self._construir_interface()
         self.atualizar()
+
+        # Colocar o cursor de escrita a piscar no campo Nome assim que a janela abre
+        self.after(150, self._focar_campo_inicial)
+
+    # ------------------------------------------------------------------
+    # Estilo visual e visibilidade dos cursores (Windows / Ubuntu / WSL)
+    # ------------------------------------------------------------------
+    def _configurar_estilo_e_cursor(self):
+        """Garante que o ponteiro do rato e o cursor de escrita '|' são bem visíveis."""
+        cursor_padrao = "top_left_arrow" if sys.platform.startswith("linux") else "arrow"
+        janela_topo = self.winfo_toplevel()
+        janela_topo.configure(cursor=cursor_padrao)
+        self.configure(cursor=cursor_padrao)
+
+        # Opções globais para widgets clássicos do Tk
+        self.option_add("*insertBackground", "#000000")
+        self.option_add("*insertWidth", 2)
+
+        # Estilos ttk consistentes (evita texto/cursor branco sobre fundo branco em temas escuros)
+        style = ttk.Style(self)
+        if "clam" in style.theme_names():
+            style.theme_use("clam")
+
+        for widget_style in ("TEntry", "TSpinbox"):
+            style.configure(
+                widget_style,
+                foreground="#000000",
+                fieldbackground="#ffffff",
+                insertcolor="#000000",
+                insertwidth=2,
+            )
+
+        style.configure(
+            "TCombobox",
+            foreground="#000000",
+            fieldbackground="#ffffff",
+        )
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", "#ffffff")],
+            foreground=[("readonly", "#000000")],
+            selectbackground=[("readonly", "#ffffff")],
+            selectforeground=[("readonly", "#000000")],
+        )
+
+        style.configure(
+            "Treeview",
+            rowheight=24,
+            background="#ffffff",
+            fieldbackground="#ffffff",
+            foreground="#000000",
+        )
+
+    def _focar_campo_inicial(self):
+        if hasattr(self, "entry_nome") and self.entry_nome.winfo_exists():
+            self.entry_nome.focus_set()
 
     # ------------------------------------------------------------------
     # Construção dos widgets
@@ -103,9 +160,14 @@ class AbaCatalogo(ttk.Frame):
         frame_filtros.grid(row=0, column=0, sticky="ew", pady=(0, 8))
 
         ttk.Label(frame_filtros, text="Nome:").grid(row=0, column=0, padx=(0, 4), sticky="w")
-        entry_nome = ttk.Entry(frame_filtros, textvariable=self.var_nome, width=22)
-        entry_nome.grid(row=0, column=1, padx=(0, 10), sticky="ew")
-        entry_nome.bind("<Return>", lambda _e: self.aplicar_filtros())
+        self.entry_nome = ttk.Entry(
+            frame_filtros,
+            textvariable=self.var_nome,
+            width=22,
+            cursor="xterm",
+        )
+        self.entry_nome.grid(row=0, column=1, padx=(0, 10), sticky="ew")
+        self.entry_nome.bind("<Return>", lambda _e: self.aplicar_filtros())
 
         ttk.Label(frame_filtros, text="Categoria:").grid(row=0, column=2, padx=(0, 4), sticky="w")
         self.combo_categoria = ttk.Combobox(
@@ -113,17 +175,28 @@ class AbaCatalogo(ttk.Frame):
             textvariable=self.var_categoria,
             state="readonly",
             width=18,
+            cursor="hand2",
         )
         self.combo_categoria.grid(row=0, column=3, padx=(0, 10), sticky="ew")
         self.combo_categoria.bind("<<ComboboxSelected>>", lambda _e: self.aplicar_filtros())
 
         ttk.Label(frame_filtros, text="Preço mín (€):").grid(row=0, column=4, padx=(0, 4), sticky="w")
-        entry_min = ttk.Entry(frame_filtros, textvariable=self.var_preco_min, width=7)
+        entry_min = ttk.Entry(
+            frame_filtros,
+            textvariable=self.var_preco_min,
+            width=7,
+            cursor="xterm",
+        )
         entry_min.grid(row=0, column=5, padx=(0, 8))
         entry_min.bind("<Return>", lambda _e: self.aplicar_filtros())
 
         ttk.Label(frame_filtros, text="Preço máx (€):").grid(row=0, column=6, padx=(0, 4), sticky="w")
-        entry_max = ttk.Entry(frame_filtros, textvariable=self.var_preco_max, width=7)
+        entry_max = ttk.Entry(
+            frame_filtros,
+            textvariable=self.var_preco_max,
+            width=7,
+            cursor="xterm",
+        )
         entry_max.grid(row=0, column=7, padx=(0, 10))
         entry_max.bind("<Return>", lambda _e: self.aplicar_filtros())
 
@@ -132,15 +205,23 @@ class AbaCatalogo(ttk.Frame):
             text="Apenas com stock",
             variable=self.var_apenas_stock,
             command=self.aplicar_filtros,
+            cursor="hand2",
         )
         chk_stock.grid(row=0, column=8, padx=(0, 10))
 
-        ttk.Button(frame_filtros, text="Filtrar", command=self.aplicar_filtros).grid(
-            row=0, column=9, padx=(0, 4)
-        )
-        ttk.Button(frame_filtros, text="Limpar", command=self.limpar_filtros).grid(
-            row=0, column=10
-        )
+        ttk.Button(
+            frame_filtros,
+            text="Filtrar",
+            command=self.aplicar_filtros,
+            cursor="hand2",
+        ).grid(row=0, column=9, padx=(0, 4))
+
+        ttk.Button(
+            frame_filtros,
+            text="Limpar",
+            command=self.limpar_filtros,
+            cursor="hand2",
+        ).grid(row=0, column=10)
 
         frame_filtros.columnconfigure(1, weight=1)
 
@@ -186,6 +267,7 @@ class AbaCatalogo(ttk.Frame):
             to=999,
             textvariable=self.var_quantidade,
             width=6,
+            cursor="xterm",
         )
         spin_qtd.grid(row=0, column=1, padx=(0, 8))
         spin_qtd.bind("<Return>", lambda _e: self.acao_adicionar_carrinho())
@@ -194,6 +276,7 @@ class AbaCatalogo(ttk.Frame):
             frame_acoes,
             text="Adicionar ao Carrinho",
             command=self.acao_adicionar_carrinho,
+            cursor="hand2",
         ).grid(row=0, column=2, padx=(0, 12))
 
         ttk.Label(
@@ -205,12 +288,14 @@ class AbaCatalogo(ttk.Frame):
             frame_acoes,
             text="Guardar Stock",
             command=self.acao_guardar_stock,
+            cursor="hand2",
         ).grid(row=0, column=4, padx=(0, 6))
 
         ttk.Button(
             frame_acoes,
             text="Guardar Como...",
             command=self.acao_guardar_como,
+            cursor="hand2",
         ).grid(row=0, column=5)
 
         # 4. Barra de Estado
@@ -515,7 +600,7 @@ if __name__ == "__main__":
     carrinho_demo = {}
 
     janela = tk.Tk()
-    janela.title("Teste Isolado — Aba Catálogo")
+    janela.title("Teste Isolado — Aba Catálogo (Pessoa A)")
     janela.geometry("980x560")
 
     notebook = ttk.Notebook(janela)
